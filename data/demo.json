@@ -1,0 +1,24 @@
+{
+  "nombres": "María & Juan",
+  "tipoEvento": "¡Nos casamos!",
+  "fechaTexto": "20 de Diciembre 2026",
+  "fechaEvento": "2026-12-20T21:00:00",
+  "hora": "21:00 hs",
+  "lugar": "Salón Los Álamos",
+  "direccion": "Av. Siempre Viva 123, Posadas",
+  "linkMaps": "https://maps.google.com",
+  "whatsapp": "5493704000000",
+  "textoWsp": "Hola! Confirmo asistencia. Nombre:",
+  "linkMp": "https://mercadopago.com",
+  "aliasMp": "BODA.MARIA.JUAN",
+  "linkMusica": "https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3",
+  "textoFinal": "¡Te esperamos para festejar!",
+  "marca": "Invitaciones by @tu_marca",
+  "colores": {
+    "fondo": "#fffaf7",
+    "seccion": "#f7e9e3",
+    "acento": "#c9a992",
+    "texto": "#4a4a4a"
+  },
+  "fuente": "'Segoe UI', sans-serif"
+}

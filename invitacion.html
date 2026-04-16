@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invitación</title>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<style>
+  :root {
+    --color-fondo: #fffaf7;
+    --color-seccion: #f7e9e3;
+    --color-acento: #c9a992;
+    --color-acento-hover: #b89982;
+    --color-texto: #4a4a4a;
+  }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: var(--fuente, 'Segoe UI', sans-serif);
+    background: var(--color-fondo);
+    color: var(--color-texto);
+    text-align: center;
+    overflow-x: hidden;
+  }
+  .seccion {
+    min-height: 100vh; display: flex; flex-direction: column;
+    justify-content: center; align-items: center; padding: 40px 20px;
+    opacity: 0; transform: translateY(30px); transition: all 0.8s ease;
+  }
+  .seccion.visible { opacity: 1; transform: translateY(0); }
+  h1 { font-size: 3.2rem; font-weight: 200; margin-bottom: 10px; letter-spacing: 2px; }
+  h2 { font-size: 1.5rem; font-weight: 300; margin-bottom: 30px; }
+  #portada { cursor: pointer; }
+  #countdown { display: flex; gap: 15px; margin: 30px 0; }
+  #countdown div { background: var(--color-seccion); padding: 15px; border-radius: 8px; min-width: 75px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+  #countdown span { display: block; font-size: 2.2rem; font-weight: 600; }
+  #countdown small { font-size: 0.7rem; text-transform: uppercase; }
+  .btn {
+    display: inline-block; background: var(--color-acento); color: white;
+    padding: 16px 32px; margin: 10px; border-radius: 50px; text-decoration: none;
+    font-weight: bold; transition: 0.3s; border: none;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  }
+  .btn:active { transform: scale(0.95); }
+  #btnMusica {
+    position: fixed; top: 20px; right: 20px; background: var(--color-acento);
+    border: none; border-radius: 50%; width: 50px; height: 50px;
+    font-size: 1.5rem; cursor: pointer; z-index: 100;
+  }
+  .abrir-overlay {
+    position: fixed; inset: 0; display: flex; justify-content: center; align-items: center;
+    background: rgba(255, 250, 245, 0.98); z-index: 200;
+    transition: opacity 0.5s ease;
+  }
+  .abrir-overlay.ocultar { opacity: 0; pointer-events: none; }
+  .overlay-card {
+    width: min(420px, calc(100% - 40px)); padding: 30px; border-radius: 32px;
+    text-align: center; background: white; box-shadow: 0 20px 60px rgba(0,0,0,0.12);
+    cursor: pointer; overflow: hidden; position: relative;
+  }
+  .overlay-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at top, rgba(255,255,255,0.75), transparent 45%);
+    pointer-events: none;
+  }
+  .envelope {
+    display: inline-flex; justify-content: center; width: 100%; animation: flotarSobre 3.5s ease-in-out infinite;
+  }
+  .envelope img { width: 170px; max-width: 100%; transform-origin: center bottom; animation: moverSobre 2.8s ease-in-out infinite; }
+  .overlay-text {
+    opacity: 0; transform: translateY(12px);
+    transition: opacity 0.45s ease, transform 0.45s ease;
+    pointer-events: none;
+  }
+  .abrir-overlay.texto-visible .overlay-text {
+    opacity: 1; transform: translateY(0);
+  }
+  .overlay-text h2 { font-size: 1.8rem; margin: 16px 0 8px; color: var(--color-texto); }
+  .overlay-text span {
+    display: inline-flex; margin-top: 16px; padding: 10px 18px; border-radius: 999px;
+    background: rgba(201,169,146,0.12); color: var(--color-acento); font-weight: 700;
+  }
+  @keyframes flotarSobre { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+  @keyframes moverSobre { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-5deg); } }
+  .corazon {
+    position: fixed; font-size: 1.5rem; animation: flotar 4s linear forwards;
+    pointer-events: none; z-index: 99;
+  }
+  @keyframes flotar { to { transform: translateY(-100vh) rotate(600deg); opacity: 0; } }
+</style>
+</head>
+<body>
+
+<button id="btnMusica" onclick="toggleMusica(); vibrar()">▶️</button>
+<audio id="musica" loop></audio>
+
+<div id="abrirOverlay" class="abrir-overlay" aria-label="Abrir invitación">
+  <div class="overlay-card" onclick="abrirInvitacion()">
+    <div class="envelope">
+      <img src="https://i.imgur.com/8Q5b4cL.png" alt="Sobre">
+    </div>
+    <h2>¡Tocá el sobre para abrir!</h2>
+    <p>Un toque y la invitación aparecerá.</p>
+    <span>Toque aquí</span>
+  </div>
+</div>
+
+<section class="seccion" id="portada" onclick="tirarCorazones(event)">
+  <h3 id="tipo-evento">Cargando...</h3>
+  <h1 id="nombres"></h1>
+  <h2 id="fecha-texto"></h2>
+  <div id="countdown">
+    <div><span id="dias">0</span><small>Días</small></div>
+    <div><span id="horas">0</span><small>Horas</small></div>
+    <div><span id="minutos">0</span><small>Min</small></div>
+    <div><span id="segundos">0</span><small>Seg</small></div>
+  </div>
+  <p style="font-size:0.8rem; opacity:0.7; margin-top:20px;">Tocá la pantalla ✨</p>
+</section>
+
+<section class="seccion" style="background:var(--color-seccion);">
+  <h2 id="titulo-ubicacion">Ceremonia & Fiesta</h2>
+  <p><strong id="hora-evento"></strong></p>
+  <p id="lugar-evento"></p>
+  <p id="direccion-evento"></p>
+  <a id="btn-maps" href="#" class="btn" target="_blank" onclick="vibrar()">Ver ubicación</a>
+</section>
+
+<section class="seccion">
+  <h2>¿Contamos con vos?</h2>
+  <p id="texto-confirmacion">Confirmá tu asistencia</p>
+  <a id="btn-wsp" href="#" class="btn" target="_blank" onclick="vibrar()">Confirmar por WhatsApp</a>
+  
+  <h3 style="margin-top: 50px;" id="titulo-regalos">Mesa de regalos</h3>
+  <p id="texto-regalos">Tu presencia es nuestro mejor regalo</p>
+  <a id="btn-mp" href="#" class="btn" target="_blank" onclick="vibrar()">Enviar regalo</a>
+  <p style="margin-top:15px; font-size:0.9rem;" id="alias-mp"></p>
+</section>
+
+<section class="seccion" style="min-height: 40vh; background:var(--color-seccion);">
+  <h2 id="texto-final">¡Te esperamos!</h2>
+  <p style="font-size:0.8rem; margin-top:40px;" id="marca"></p>
+</section>
+
+<script>
+// 1. LEER ID DE LA URL: invitacion.html?id=boda-juan
+const params = new URLSearchParams(window.location.search);
+const idInvitacion = params.get('id') || 'demo';
+
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => document.getElementById('abrirOverlay')?.classList.add('texto-visible'), 700);
+});
+
+// 2. PEDIR DATOS A TU API
+async function cargarDatos() {
+  try {
+    const res = await fetch(`./data/${idInvitacion}.json`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    aplicarTema(data);
+  } catch (error) {
+    console.error("Error cargando tema:", error);
+    document.getElementById('tipo-evento').innerText = "Invitación";
+    document.getElementById('nombres').innerText = "María & Juan";
+    document.getElementById('fecha-texto').innerText = "Próximamente";
+    document.getElementById('texto-final').innerText = "No fue posible cargar los datos de la invitación.";
+    document.getElementById('btn-wsp').style.display = 'none';
+    document.getElementById('btn-mp').style.display = 'none';
+  }
+}
+
+// 3. APLICAR TODO EL TEMA
+function aplicarTema(d) {
+  // Textos
+  document.title = `Invitación - ${d.nombres}`;
+  document.getElementById('tipo-evento').innerText = d.tipoEvento;
+  document.getElementById('nombres').innerText = d.nombres;
+  document.getElementById('fecha-texto').innerText = d.fechaTexto;
+  document.getElementById('hora-evento').innerText = d.hora;
+  document.getElementById('lugar-evento').innerText = d.lugar;
+  document.getElementById('direccion-evento').innerText = d.direccion;
+  const btnWsp = document.getElementById('btn-wsp');
+  const btnMp = document.getElementById('btn-mp');
+  document.getElementById('btn-maps').href = d.linkMaps || '#';
+
+  if (d.whatsapp && d.textoWsp) {
+    btnWsp.href = `https://wa.me/${d.whatsapp}?text=${encodeURIComponent(d.textoWsp)}`;
+    btnWsp.style.display = 'inline-block';
+  } else {
+    btnWsp.style.display = 'none';
+  }
+
+  if (d.linkMp) {
+    btnMp.href = d.linkMp;
+    btnMp.style.display = 'inline-block';
+  } else {
+    btnMp.style.display = 'none';
+  }
+
+  document.getElementById('alias-mp').innerText = d.aliasMp ? `Alias: ${d.aliasMp}` : '';
+  document.getElementById('texto-final').innerText = d.textoFinal || '¡Te esperamos!';
+  document.getElementById('marca').innerText = d.marca || '';
+  
+  // Música
+  document.getElementById('musica').src = d.linkMusica || '';
+  
+  // Colores y fuente con CSS Variables
+  const root = document.documentElement;
+  root.style.setProperty('--color-fondo', d.colores.fondo);
+  root.style.setProperty('--color-seccion', d.colores.seccion);
+  root.style.setProperty('--color-acento', d.colores.acento);
+  root.style.setProperty('--color-texto', d.colores.texto);
+  root.style.setProperty('--fuente', d.fuente);
+  
+  // Fecha para cuenta regresiva
+  iniciarCountdown(d.fechaEvento);
+  
+  // Confetti con colores del tema
+  const lanzarConfetti = () => confetti({ 
+    particleCount: 150, 
+    spread: 100, 
+    origin: { y: 0.6 },
+    colors: [d.colores.acento, d.colores.seccion, '#ffffff']
+  });
+  if (document.readyState === 'complete') {
+    lanzarConfetti();
+  } else {
+    window.addEventListener('load', lanzarConfetti);
+  }
+}
+
+// Resto de funciones de interacción
+function abrirInvitacion() {
+  const overlay = document.getElementById('abrirOverlay');
+  if (!overlay) return;
+  document.body.classList.add('abierto');
+  overlay.classList.add('ocultar');
+  document.querySelectorAll('.seccion').forEach(sec => sec.classList.add('visible'));
+  setTimeout(() => overlay.remove(), 500);
+  vibrar();
+  if (musica.src) {
+    musica.play().catch(() => {});
+  }
+}
+function vibrar() { if (navigator.vibrate) navigator.vibrate(50); }
+function tirarCorazones(e) {
+  vibrar();
+  const emoji = document.getElementById('tipo-evento').innerText.includes('15') ? '✨' : '💖';
+  for (let i = 0; i < 5; i++) {
+    const corazon = document.createElement('div');
+    corazon.classList.add('corazon');
+    corazon.innerHTML = emoji;
+    corazon.style.left = e.clientX + (Math.random() * 60 - 30) + 'px';
+    corazon.style.top = e.clientY + 'px';
+    document.body.appendChild(corazon);
+    setTimeout(() => corazon.remove(), 4000);
+  }
+}
+function iniciarCountdown(fecha) {
+  const fechaEvento = new Date(fecha).getTime();
+  const cronometro = setInterval(() => {
+    const distancia = fechaEvento - new Date().getTime();
+    if (distancia <= 0) {
+      clearInterval(cronometro);
+      document.getElementById("dias").innerHTML = 0;
+      document.getElementById("horas").innerHTML = 0;
+      document.getElementById("minutos").innerHTML = 0;
+      document.getElementById("segundos").innerHTML = 0;
+      return;
+    }
+    document.getElementById("dias").innerHTML = Math.floor(distancia / (1000 * 60 * 60 * 24));
+    document.getElementById("horas").innerHTML = Math.floor((distancia % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    document.getElementById("minutos").innerHTML = Math.floor((distancia % (1000 * 60 * 60)) / (1000 * 60));
+    document.getElementById("segundos").innerHTML = Math.floor((distancia % (1000 * 60)) / 1000);
+  }, 1000);
+}
+const musica = document.getElementById("musica");
+const btnMusica = document.getElementById('btnMusica');
+let sonando = false;
+function toggleMusica() {
+  sonando ? musica.pause() : musica.play();
+  btnMusica.innerHTML = sonando ? "▶️" : "⏸️";
+  sonando = !sonando;
+}
+// Scroll fade-in
+const secciones = document.querySelectorAll('.seccion');
+const observar = new IntersectionObserver((entradas) => {
+  entradas.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.2 });
+secciones.forEach(sec => observar.observe(sec));
+
+// INICIAR
+cargarDatos();
+</script>
+</body>
+</html>
